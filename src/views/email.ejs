@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Логи - Task Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="/">
+        <i class="bi bi-list-task"></i> Task Manager
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="/">
+              <i class="bi bi-house"></i> Задачи
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="/email">
+              <i class="bi bi-envelope"></i> Email Логи
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/email/inbox">
+              <i class="bi bi-inbox"></i> Входящие
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-4">
+    <!-- Protocol Status Cards -->
+    <div class="row mb-4">
+      <div class="col-md-4 mb-3">
+        <div class="card border-success">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <h6 class="card-title text-success mb-1">SMTP</h6>
+                <small class="text-muted">Отправка писем</small>
+              </div>
+              <button class="btn btn-outline-success btn-sm" onclick="verifyProtocol('smtp')">
+                <i class="bi bi-arrow-repeat" id="smtp-icon"></i>
+              </button>
+            </div>
+            <div id="smtp-status" class="mt-2 small"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <div class="card border-info">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <h6 class="card-title text-info mb-1">IMAP</h6>
+                <small class="text-muted">Получение писем</small>
+              </div>
+              <button class="btn btn-outline-info btn-sm" onclick="verifyProtocol('imap')">
+                <i class="bi bi-arrow-repeat" id="imap-icon"></i>
+              </button>
+            </div>
+            <div id="imap-status" class="mt-2 small"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-3">
+        <div class="card border-warning">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <h6 class="card-title text-warning mb-1">POP3</h6>
+                <small class="text-muted">Скачивание писем</small>
+              </div>
+              <button class="btn btn-outline-warning btn-sm" onclick="verifyProtocol('pop3')">
+                <i class="bi bi-arrow-repeat" id="pop3-icon"></i>
+              </button>
+            </div>
+            <div id="pop3-status" class="mt-2 small"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Protocol Info -->
+    <div class="card mb-4">
+      <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="bi bi-info-circle"></i> Информация о протоколах</h5>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-4">
+            <h6 class="text-success"><i class="bi bi-send"></i> SMTP</h6>
+            <p class="small text-muted">
+              <strong>Simple Mail Transfer Protocol</strong><br>
+              Порты: 25, 587 (TLS), 465 (SSL)<br>
+              Используется для отправки писем от клиента к серверу и между серверами.
+            </p>
+          </div>
+          <div class="col-md-4">
+            <h6 class="text-info"><i class="bi bi-cloud-download"></i> IMAP</h6>
+            <p class="small text-muted">
+              <strong>Internet Message Access Protocol</strong><br>
+              Порты: 143, 993 (SSL)<br>
+              Позволяет работать с письмами на сервере без скачивания.
+            </p>
+          </div>
+          <div class="col-md-4">
+            <h6 class="text-warning"><i class="bi bi-download"></i> POP3</h6>
+            <p class="small text-muted">
+              <strong>Post Office Protocol v3</strong><br>
+              Порты: 110, 995 (SSL)<br>
+              Простой протокол для скачивания почты на локальный компьютер.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Email Logs Table -->
+    <div class="card">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-clock-history"></i> История отправок</h5>
+        <span class="badge bg-primary"><%= logs.length %> записей</span>
+      </div>
+      <div class="card-body">
+        <% if (logs.length === 0) { %>
+          <div class="text-center py-4">
+            <i class="bi bi-envelope-x display-4 text-muted"></i>
+            <p class="lead mt-2">Нет отправленных писем</p>
+            <a href="/" class="btn btn-primary">
+              Перейти к задачам
+            </a>
+          </div>
+        <% } else { %>
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Задача</th>
+                  <th>Получатель</th>
+                  <th>Тема</th>
+                  <th>Протокол</th>
+                  <th>Статус</th>
+                  <th>Дата</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% logs.forEach(log => { %>
+                  <tr>
+                    <td><%= log.id %></td>
+                    <td><%= log.task_title || 'Удалена' %></td>
+                    <td><%= log.recipient %></td>
+                    <td><%= log.subject %></td>
+                    <td>
+                      <span class="badge 
+                        <%= log.protocol === 'SMTP' ? 'bg-success' : 
+                            log.protocol === 'IMAP' ? 'bg-info' : 'bg-warning' %>">
+                        <%= log.protocol %>
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge <%= log.status === 'sent' ? 'bg-success' : 'bg-danger' %>">
+                        <%= log.status === 'sent' ? 'Отправлено' : 'Ошибка' %>
+                      </span>
+                    </td>
+                    <td><%= new Date(log.sent_at).toLocaleString('ru-RU') %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    async function verifyProtocol(protocol) {
+      const icon = document.getElementById(`${protocol}-icon`);
+      const status = document.getElementById(`${protocol}-status`);
+      
+      icon.classList.add('spinner-border', 'spinner-border-sm');
+      icon.classList.remove('bi-arrow-repeat');
+      status.innerHTML = '<span class="text-muted">Проверка...</span>';
+      
+      try {
+        const response = await fetch(`/email/verify/${protocol}`);
+        const result = await response.json();
+        
+        if (result.success) {
+          status.innerHTML = `<span class="text-success"><i class="bi bi-check-circle"></i> ${result.message}</span>`;
+        } else {
+          status.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle"></i> ${result.message || result.error}</span>`;
+        }
+      } catch (error) {
+        status.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle"></i> Ошибка: ${error.message}</span>`;
+      } finally {
+        icon.classList.remove('spinner-border', 'spinner-border-sm');
+        icon.classList.add('bi-arrow-repeat');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: lab4_postgres
+    environment:
+      POSTGRES_DB: tasks_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  # Node.js Application
+  app:
+    build: .
+    container_name: lab4_app
+    ports:
+      - "3000:3000"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=tasks_db
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - PORT=3000
+      # SMTP Configuration
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      # IMAP Configuration
+      - IMAP_HOST=${IMAP_HOST:-imap.gmail.com}
+      - IMAP_PORT=${IMAP_PORT:-993}
+      - IMAP_USER=${IMAP_USER}
+      - IMAP_PASS=${IMAP_PASS}
+      # POP3 Configuration
+      - POP3_HOST=${POP3_HOST:-pop.gmail.com}
+      - POP3_PORT=${POP3_PORT:-995}
+      - POP3_USER=${POP3_USER}
+      - POP3_PASS=${POP3_PASS}
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  # MailHog - локальный SMTP сервер для тестирования (опционально)
+  mailhog:
+    image: mailhog/mailhog
+    container_name: lab4_mailhog
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

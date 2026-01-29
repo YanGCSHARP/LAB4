@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Входящие - Task Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    .email-item {
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .email-item:hover {
+      background-color: #f8f9fa;
+    }
+    .email-item.active {
+      background-color: #e7f1ff;
+    }
+    .protocol-tab.active {
+      font-weight: bold;
+    }
+    .email-preview {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body class="bg-light">
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="/">
+        <i class="bi bi-list-task"></i> Task Manager
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="/">
+              <i class="bi bi-house"></i> Задачи
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/email">
+              <i class="bi bi-envelope"></i> Email Логи
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="/email/inbox">
+              <i class="bi bi-inbox"></i> Входящие
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-4">
+    <div class="row">
+      <!-- Protocol Selection -->
+      <div class="col-12 mb-4">
+        <div class="card">
+          <div class="card-body">
+            <h5 class="mb-3">Выберите протокол для получения почты</h5>
+            <ul class="nav nav-pills" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="imap-tab" data-bs-toggle="pill" data-bs-target="#imap-panel"
+                        type="button" role="tab">
+                  <i class="bi bi-cloud-download"></i> IMAP
+                  <span class="badge bg-info ms-1">Рекомендуется</span>
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pop3-tab" data-bs-toggle="pill" data-bs-target="#pop3-panel"
+                        type="button" role="tab">
+                  <i class="bi bi-download"></i> POP3
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content -->
+      <div class="col-12">
+        <div class="tab-content">
+          <!-- IMAP Panel -->
+          <div class="tab-pane fade show active" id="imap-panel" role="tabpanel">
+            <div class="card">
+              <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                <div>
+                  <h5 class="mb-0"><i class="bi bi-inbox"></i> Входящие (IMAP)</h5>
+                  <small>Internet Message Access Protocol - порт 993</small>
+                </div>
+                <button class="btn btn-light btn-sm" onclick="fetchIMAPEmails()">
+                  <i class="bi bi-arrow-clockwise" id="imap-refresh-icon"></i> Обновить
+                </button>
+              </div>
+              <div class="card-body">
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <div class="input-group">
+                      <input type="text" class="form-control" id="imap-search" 
+                             placeholder="Поиск по теме письма...">
+                      <button class="btn btn-outline-info" onclick="searchIMAPEmails()">
+                        <i class="bi bi-search"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <select class="form-select" id="imap-limit" onchange="fetchIMAPEmails()">
+                      <option value="5">Последние 5 писем</option>
+                      <option value="10" selected>Последние 10 писем</option>
+                      <option value="20">Последние 20 писем</option>
+                      <option value="50">Последние 50 писем</option>
+                    </select>
+                  </div>
+                </div>
+                
+                <div id="imap-emails" class="list-group">
+                  <div class="text-center py-4">
+                    <p class="text-muted">Нажмите "Обновить" для загрузки писем</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- POP3 Panel -->
+          <div class="tab-pane fade" id="pop3-panel" role="tabpanel">
+            <div class="card">
+              <div class="card-header bg-warning d-flex justify-content-between align-items-center">
+                <div>
+                  <h5 class="mb-0"><i class="bi bi-inbox"></i> Входящие (POP3)</h5>
+                  <small>Post Office Protocol v3 - порт 995</small>
+                </div>
+                <button class="btn btn-dark btn-sm" onclick="fetchPOP3Stats()">
+                  <i class="bi bi-arrow-clockwise" id="pop3-refresh-icon"></i> Обновить
+                </button>
+              </div>
+              <div class="card-body">
+                <!-- POP3 Stats -->
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <div class="card bg-light">
+                      <div class="card-body text-center">
+                        <h3 class="mb-0" id="pop3-count">-</h3>
+                        <small class="text-muted">Писем в ящике</small>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="card bg-light">
+                      <div class="card-body text-center">
+                        <h3 class="mb-0" id="pop3-size">-</h3>
+                        <small class="text-muted">Общий размер</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="pop3-emails" class="list-group">
+                  <div class="text-center py-4">
+                    <p class="text-muted">Нажмите "Обновить" для загрузки статистики</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Email Detail Modal -->
+  <div class="modal fade" id="emailDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="emailDetailSubject">Письмо</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <strong>От:</strong> <span id="emailDetailFrom"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Кому:</strong> <span id="emailDetailTo"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Дата:</strong> <span id="emailDetailDate"></span>
+          </div>
+          <hr>
+          <div class="email-preview" id="emailDetailBody"></div>
+        </div>
+        <div class="modal-footer">
+          <span class="badge bg-secondary me-auto" id="emailDetailProtocol"></span>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const emailModal = new bootstrap.Modal(document.getElementById('emailDetailModal'));
+
+    // IMAP Functions
+    async function fetchIMAPEmails() {
+      const icon = document.getElementById('imap-refresh-icon');
+      const container = document.getElementById('imap-emails');
+      const limit = document.getElementById('imap-limit').value;
+      
+      icon.classList.add('spinner-border', 'spinner-border-sm');
+      container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-info"></div><p>Загрузка...</p></div>';
+      
+      try {
+        const response = await fetch(`/email/inbox/imap?limit=${limit}`);
+        const result = await response.json();
+        
+        if (result.success && result.emails.length > 0) {
+          container.innerHTML = result.emails.map(email => `
+            <div class="list-group-item list-group-item-action email-item" 
+                 onclick="showEmailDetail(${JSON.stringify(email).replace(/"/g, '&quot;')}, 'IMAP')">
+              <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1">${escapeHtml(email.subject)}</h6>
+                <small class="text-muted">${email.date ? new Date(email.date).toLocaleString('ru-RU') : 'Неизвестно'}</small>
+              </div>
+              <p class="mb-1 small text-muted">${escapeHtml(email.from)}</p>
+              <small class="text-truncate d-block">${escapeHtml(email.text?.substring(0, 150) || '')}</small>
+            </div>
+          `).join('');
+        } else if (result.success) {
+          container.innerHTML = '<div class="text-center py-4 text-muted">Нет писем</div>';
+        } else {
+          container.innerHTML = `<div class="alert alert-danger">${result.error}</div>`;
+        }
+      } catch (error) {
+        container.innerHTML = `<div class="alert alert-danger">Ошибка: ${error.message}</div>`;
+      } finally {
+        icon.classList.remove('spinner-border', 'spinner-border-sm');
+      }
+    }
+
+    async function searchIMAPEmails() {
+      const subject = document.getElementById('imap-search').value;
+      if (!subject) {
+        alert('Введите тему для поиска');
+        return;
+      }
+
+      const container = document.getElementById('imap-emails');
+      container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-info"></div><p>Поиск...</p></div>';
+      
+      try {
+        const response = await fetch(`/email/search/imap?subject=${encodeURIComponent(subject)}`);
+        const result = await response.json();
+        
+        if (result.success && result.emails.length > 0) {
+          container.innerHTML = result.emails.map(email => `
+            <div class="list-group-item list-group-item-action email-item" 
+                 onclick="showEmailDetail(${JSON.stringify(email).replace(/"/g, '&quot;')}, 'IMAP')">
+              <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1">${escapeHtml(email.subject)}</h6>
+                <small class="text-muted">${email.date ? new Date(email.date).toLocaleString('ru-RU') : ''}</small>
+              </div>
+              <p class="mb-1 small text-muted">${escapeHtml(email.from)}</p>
+            </div>
+          `).join('');
+        } else if (result.success) {
+          container.innerHTML = '<div class="text-center py-4 text-muted">Письма не найдены</div>';
+        } else {
+          container.innerHTML = `<div class="alert alert-danger">${result.error}</div>`;
+        }
+      } catch (error) {
+        container.innerHTML = `<div class="alert alert-danger">Ошибка: ${error.message}</div>`;
+      }
+    }
+
+    // POP3 Functions
+    async function fetchPOP3Stats() {
+      const icon = document.getElementById('pop3-refresh-icon');
+      const countEl = document.getElementById('pop3-count');
+      const sizeEl = document.getElementById('pop3-size');
+      const container = document.getElementById('pop3-emails');
+      
+      icon.classList.add('spinner-border', 'spinner-border-sm');
+      
+      try {
+        const response = await fetch('/email/inbox/pop3/stats');
+        const result = await response.json();
+        
+        if (result.success) {
+          countEl.textContent = result.count || 0;
+          sizeEl.textContent = formatBytes(result.size || 0);
+          
+          // Fetch email list
+          const listResponse = await fetch('/email/inbox/pop3');
+          const listResult = await listResponse.json();
+          
+          if (listResult.success && listResult.emails.length > 0) {
+            container.innerHTML = listResult.emails.slice(0, 10).map(email => `
+              <div class="list-group-item list-group-item-action email-item d-flex justify-content-between" 
+                   onclick="fetchPOP3Email(${email.id})">
+                <span>Письмо #${email.id}</span>
+                <span class="text-muted">${formatBytes(email.size)}</span>
+              </div>
+            `).join('');
+          } else {
+            container.innerHTML = '<div class="text-center py-4 text-muted">Нет писем</div>';
+          }
+        } else {
+          container.innerHTML = `<div class="alert alert-danger">${result.error}</div>`;
+        }
+      } catch (error) {
+        container.innerHTML = `<div class="alert alert-danger">Ошибка: ${error.message}</div>`;
+      } finally {
+        icon.classList.remove('spinner-border', 'spinner-border-sm');
+      }
+    }
+
+    async function fetchPOP3Email(id) {
+      try {
+        const response = await fetch(`/email/inbox/pop3/${id}`);
+        const result = await response.json();
+        
+        if (result.success) {
+          showEmailDetail(result.email, 'POP3');
+        } else {
+          alert('Ошибка: ' + result.error);
+        }
+      } catch (error) {
+        alert('Ошибка: ' + error.message);
+      }
+    }
+
+    // Helpers
+    function showEmailDetail(email, protocol) {
+      document.getElementById('emailDetailSubject').textContent = email.subject || 'Без темы';
+      document.getElementById('emailDetailFrom').textContent = email.from || 'Неизвестно';
+      document.getElementById('emailDetailTo').textContent = email.to || '-';
+      document.getElementById('emailDetailDate').textContent = email.date ? new Date(email.date).toLocaleString('ru-RU') : 'Неизвестно';
+      document.getElementById('emailDetailBody').textContent = email.text || email.body || 'Нет содержимого';
+      document.getElementById('emailDetailProtocol').textContent = protocol;
+      emailModal.show();
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+  </script>
+</body>
+</html>
